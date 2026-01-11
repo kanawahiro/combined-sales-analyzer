@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>統合販売実績計算</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4338ca;
+            --secondary: #1a1a2e;
+            --accent: #00bcd4;
+            --accent-red: #e94560;
+            --bg-dark: #0f0f1a;
+            --bg-card: #16213e;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --success: #00d26a;
+            --warning: #ffc107;
+            --toilet-color: #4a90d9;
+            --shorts-color: #bf0000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--secondary) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(99, 102, 241, 0.3);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 16px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: rgba(0, 188, 212, 0.1);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--success);
+            background: rgba(0, 210, 106, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 188, 212, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 188, 212, 0.5);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 20px;
+            background: rgba(0, 210, 106, 0.1);
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 1px solid rgba(0, 210, 106, 0.3);
+        }
+
+        .file-info-icon {
+            font-size: 2rem;
+        }
+
+        .file-info-text {
+            flex: 1;
+        }
+
+        .file-info-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .file-info-meta {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Results Section */
+        .results-section {
+            display: none;
+        }
+
+        .results-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-controls {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 20px 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .results-controls h2 {
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .date-badge {
+            background: linear-gradient(135deg, #4a90d9 0%, #2b5f9e 100%);
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(74, 144, 217, 0.3);
+        }
+
+        .total-badge {
+            background: linear-gradient(135deg, var(--success) 0%, #00a854 100%);
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(0, 210, 106, 0.3);
+        }
+
+        /* Product Section */
+        .product-section {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .product-section.toilet {
+            border-left: 5px solid var(--toilet-color);
+        }
+
+        .product-section.shorts {
+            border-left: 5px solid var(--shorts-color);
+        }
+
+        .product-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .product-title {
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .product-title.toilet {
+            color: var(--toilet-color);
+        }
+
+        .product-title.shorts {
+            color: var(--accent-red);
+        }
+
+        .product-total {
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .product-total.toilet {
+            background: rgba(74, 144, 217, 0.2);
+            color: var(--toilet-color);
+        }
+
+        .product-total.shorts {
+            background: rgba(191, 0, 0, 0.2);
+            color: var(--accent-red);
+        }
+
+        /* Tables */
+        .summary-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .summary-table th,
+        .summary-table td {
+            padding: 14px 18px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .summary-table th {
+            background: rgba(99, 102, 241, 0.3);
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        .summary-table td:first-child {
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .summary-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .summary-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .cell-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .cell-value.highlight {
+            color: var(--success);
+        }
+
+        .cell-value.zero {
+            color: var(--text-secondary);
+            opacity: 0.5;
+        }
+
+        .row-total {
+            background: rgba(99, 102, 241, 0.15) !important;
+        }
+
+        .grand-total-row {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+            font-weight: 700;
+        }
+
+        .detail-section {
+            margin-top: 30px;
+        }
+
+        .detail-section h4 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            overflow: hidden;
+            font-size: 0.9rem;
+        }
+
+        .detail-table th,
+        .detail-table td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .detail-table th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .color-white {
+            color: #e0e0e0;
+        }
+
+        .color-gray {
+            color: #9e9e9e;
+        }
+
+        .color-lightbrown {
+            color: #d4a574;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 統合販売実績計算</h1>
+            <p>シリコントイレ + 使い捨てショーツ の販売実績を一括集計</p>
+        </header>
+
+        <section class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">CSVファイルをドラッグ＆ドロップ</div>
+                <div class="upload-hint">またはクリックしてファイルを選択</div>
+            </div>
+            <input type="file" id="fileInput" accept=".csv">
+
+            <div id="fileInfo" class="file-info" style="display: none;">
+                <div class="file-info-icon">✅</div>
+                <div class="file-info-text">
+                    <div class="file-info-name" id="fileName"></div>
+                    <div class="file-info-meta" id="fileMeta"></div>
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <button class="btn btn-primary" id="analyzeBtn" disabled>
+                    🔍 両商品を集計する
+                </button>
+            </div>
+        </section>
+
+        <section class="results-section" id="resultsSection">
+            <div class="results-controls">
+                <h2>📈 集計結果</h2>
+                <div class="badge-container">
+                    <div class="date-badge" id="dateBadge">期間: --</div>
+                    <div class="total-badge" id="grandTotalBadge">総合計: 0</div>
+                    <button class="btn btn-primary" id="exportToiletCsvBtn"
+                        style="background: linear-gradient(135deg, #4a90d9 0%, #2b5f9e 100%); box-shadow: 0 4px 15px rgba(74, 144, 217, 0.4);">
+                        🐕 シリコントイレCSV
+                    </button>
+                    <button class="btn btn-primary" id="exportShortsCsvBtn"
+                        style="background: linear-gradient(135deg, #bf0000 0%, #8b0000 100%); box-shadow: 0 4px 15px rgba(191, 0, 0, 0.4);">
+                        👙 ショーツCSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- シリコントイレ セクション -->
+            <div class="product-section toilet">
+                <div class="product-header">
+                    <h3 class="product-title toilet">🐕 シリコントイレ</h3>
+                    <div class="product-total toilet" id="toiletTotal">合計: 0個</div>
+                </div>
+                <table class="summary-table" id="toiletSummaryTable"></table>
+                <div class="detail-section">
+                    <h4>📋 詳細データ（SKU別）</h4>
+                    <table class="detail-table" id="toiletDetailTable"></table>
+                </div>
+            </div>
+
+            <!-- 使い捨てショーツ セクション -->
+            <div class="product-section shorts">
+                <div class="product-header">
+                    <h3 class="product-title shorts">👙 使い捨てショーツ</h3>
+                    <div class="product-total shorts" id="shortsTotal">合計: 0枚</div>
+                </div>
+                <table class="summary-table" id="shortsSummaryTable"></table>
+                <div class="detail-section">
+                    <h4>📋 詳細データ</h4>
+                    <table class="detail-table" id="shortsDetailTable"></table>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>統合販売実績計算 v1.0 | シリコントイレ + 使い捨てショーツ 一括集計</p>
+        </footer>
+    </div>
+
+    <script>
+        let csvData = [];
+        let currentFileName = '';
+        let toiletSummaryData = [];
+        let shortsSummaryData = [];
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileMeta = document.getElementById('fileMeta');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFile(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file.name.endsWith('.csv')) {
+                alert('CSVファイルを選択してください');
+                return;
+            }
+
+            currentFileName = file.name;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                parseCSV(e.target.result);
+                fileName.textContent = file.name;
+                fileMeta.textContent = `${(file.size / 1024).toFixed(1)} KB | ${csvData.length} 行のデータ`;
+                fileInfo.style.display = 'flex';
+                analyzeBtn.disabled = false;
+            };
+            reader.readAsText(file, 'Shift_JIS');
+        }
+
+        function extractDateFromFileName(filename) {
+            const match = filename.match(/(\d{8})[-_]?(\d{8})?/);
+            if (match) {
+                const startDate = match[1].substring(4);
+                if (match[2]) {
+                    const endDate = match[2].substring(4);
+                    return `${startDate}から${endDate}`;
+                }
+                return startDate;
+            }
+            const singleMatch = filename.match(/(\d{8})/);
+            if (singleMatch) {
+                return singleMatch[1].substring(4);
+            }
+            return '--';
+        }
+
+        function parseCSV(text) {
+            const lines = text.split('\n');
+            let headerIndex = -1;
+
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i].includes('商品管理番号')) {
+                    headerIndex = i;
+                    break;
+                }
+            }
+
+            if (headerIndex === -1) {
+                alert('ヘッダー行が見つかりませんでした');
+                return;
+            }
+
+            const headers = parseCSVLine(lines[headerIndex]);
+            csvData = [];
+
+            for (let i = headerIndex + 1; i < lines.length; i++) {
+                if (lines[i].trim() === '') continue;
+                const values = parseCSVLine(lines[i]);
+                const row = {};
+                headers.forEach((header, index) => {
+                    row[header] = values[index] || '';
+                });
+                csvData.push(row);
+            }
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        analyzeBtn.addEventListener('click', analyzeAll);
+
+        function analyzeAll() {
+            const dateRange = extractDateFromFileName(currentFileName);
+            document.getElementById('dateBadge').textContent = `期間: ${dateRange}`;
+
+            const toiletTotal = analyzeToilet(dateRange);
+            const shortsTotal = analyzeShorts(dateRange);
+
+            // 総合計を表示
+            document.getElementById('grandTotalBadge').textContent =
+                `シリコントイレ: ${toiletTotal}個 / ショーツ: ${shortsTotal}枚`;
+
+            document.getElementById('resultsSection').classList.add('active');
+        }
+
+        // ==================== シリコントイレ分析 ====================
+        function analyzeToilet(dateRange) {
+            const productId = 'y025_silicon_toilet';
+            const filtered = csvData.filter(row => row['商品管理番号'] === productId);
+
+            if (filtered.length === 0) {
+                document.getElementById('toiletSummaryTable').innerHTML =
+                    '<tr><td colspan="3" style="text-align:center; padding:20px; color:var(--text-secondary);">データが見つかりませんでした</td></tr>';
+                document.getElementById('toiletDetailTable').innerHTML = '';
+                document.getElementById('toiletTotal').textContent = '合計: 0個';
+                toiletSummaryData = [];
+                return 0;
+            }
+
+            const dataMap = {};
+            const detailData = [];
+            const colorOrder = ['ホワイト', 'グレー', 'ライトブラウン'];
+            const sizeOrder = ['S', 'M'];
+
+            filtered.forEach(row => {
+                const color = row['SKU項目1'] || '不明';
+                const size = row['SKU項目2'] || '不明';
+                const shippingMethod = row['SKU項目3'] || '';
+                const salesCount = parseInt(row['売上個数'], 10) || 0;
+
+                const key = `${color}|${size}`;
+                if (!dataMap[key]) {
+                    dataMap[key] = { color, size, salesCount: 0 };
+                }
+                dataMap[key].salesCount += salesCount;
+
+                detailData.push({ color, size, shippingMethod, salesCount });
+            });
+
+            // サマリーデータを準備
+            toiletSummaryData = [];
+            colorOrder.forEach(color => {
+                sizeOrder.forEach(size => {
+                    const key = `${color}|${size}`;
+                    toiletSummaryData.push({
+                        date: dateRange,
+                        color: color,
+                        size: size,
+                        salesCount: dataMap[key] ? dataMap[key].salesCount : 0
+                    });
+                });
+            });
+
+            renderToiletSummary(sizeOrder, colorOrder, dataMap);
+            renderToiletDetail(detailData, colorOrder, sizeOrder);
+
+            let grandTotal = 0;
+            Object.values(dataMap).forEach(v => grandTotal += v.salesCount);
+            document.getElementById('toiletTotal').textContent = `合計: ${grandTotal.toLocaleString()}個`;
+
+            return grandTotal;
+        }
+
+        function renderToiletSummary(sizeOrder, colorOrder, dataMap) {
+            const table = document.getElementById('toiletSummaryTable');
+            let html = '<thead><tr><th>カラー</th><th>サイズ</th><th>売上個数</th></tr></thead>';
+            html += '<tbody>';
+
+            let grandTotal = 0;
+            let colorTotals = {};
+            colorOrder.forEach(color => colorTotals[color] = 0);
+
+            sizeOrder.forEach(size => {
+                colorOrder.forEach(color => {
+                    const key = `${color}|${size}`;
+                    const count = dataMap[key] ? dataMap[key].salesCount : 0;
+                    colorTotals[color] += count;
+                    grandTotal += count;
+
+                    const colorClass = color === 'ホワイト' ? 'white' : color === 'グレー' ? 'gray' : 'lightbrown';
+                    const valueClass = count > 0 ? 'highlight' : 'zero';
+
+                    html += `<tr>
+                        <td><span class="color-${colorClass}">● </span>${color}</td>
+                        <td><strong>${size}サイズ</strong></td>
+                        <td><span class="cell-value ${valueClass}">${count}</span>個</td>
+                    </tr>`;
+                });
+            });
+
+            html += '<tr class="row-total"><td colspan="3" style="text-align:center;">【カラー別合計】</td></tr>';
+            colorOrder.forEach(color => {
+                const colorClass = color === 'ホワイト' ? 'white' : color === 'グレー' ? 'gray' : 'lightbrown';
+                html += `<tr>
+                    <td colspan="2"><span class="color-${colorClass}">● </span>${color} 合計</td>
+                    <td><span class="cell-value">${colorTotals[color]}</span>個</td>
+                </tr>`;
+            });
+
+            html += `<tr class="grand-total-row">
+                <td colspan="2"><strong>総合計</strong></td>
+                <td><span class="cell-value">${grandTotal}</span>個</td>
+            </tr>`;
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        function renderToiletDetail(data, colorOrder, sizeOrder) {
+            const table = document.getElementById('toiletDetailTable');
+            let html = '<thead><tr><th>カラー</th><th>サイズ</th><th>配送方法</th><th>売上個数</th></tr></thead>';
+            html += '<tbody>';
+
+            const sortedData = data.sort((a, b) => {
+                const colorIndexA = colorOrder.indexOf(a.color);
+                const colorIndexB = colorOrder.indexOf(b.color);
+                if (colorIndexA !== colorIndexB) return colorIndexA - colorIndexB;
+                const sizeIndexA = sizeOrder.indexOf(a.size);
+                const sizeIndexB = sizeOrder.indexOf(b.size);
+                return sizeIndexA - sizeIndexB;
+            });
+
+            sortedData.forEach(row => {
+                html += `<tr>
+                    <td>${row.color}</td>
+                    <td>${row.size}</td>
+                    <td>${row.shippingMethod}</td>
+                    <td><strong>${row.salesCount}</strong>個</td>
+                </tr>`;
+            });
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        // ==================== 使い捨てショーツ分析 ====================
+        function analyzeShorts(dateRange) {
+            const productId = 'y023dis_shorts';
+            const colorCol = 'SKU項目1';
+            const sizeCol = 'SKU項目3';
+            const quantityCol = 'SKU項目2';
+
+            const filtered = csvData.filter(row => row['商品管理番号'] === productId);
+
+            if (filtered.length === 0) {
+                document.getElementById('shortsSummaryTable').innerHTML =
+                    '<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-secondary);">データが見つかりませんでした</td></tr>';
+                document.getElementById('shortsDetailTable').innerHTML = '';
+                document.getElementById('shortsTotal').textContent = '合計: 0枚';
+                shortsSummaryData = [];
+                return 0;
+            }
+
+            const colorSet = new Set();
+            const sizeSet = new Set();
+            const dataMap = {};
+            const detailData = [];
+
+            filtered.forEach(row => {
+                const color = row[colorCol] || '不明';
+                const rawSize = row[sizeCol] || '不明';
+                const size = normalizeSize(rawSize);
+                const setQuantity = extractQuantity(row[quantityCol]);
+                const salesCount = parseInt(row['売上個数'], 10) || 0;
+                const totalItems = setQuantity * salesCount;
+
+                colorSet.add(color);
+                sizeSet.add(size);
+
+                const key = `${color}|${size}`;
+                if (!dataMap[key]) {
+                    dataMap[key] = { salesCount: 0, totalItems: 0, setQuantity: setQuantity };
+                }
+                dataMap[key].salesCount += salesCount;
+                dataMap[key].totalItems += totalItems;
+
+                detailData.push({
+                    color, size, setQuantity, salesCount, totalItems,
+                    rawQuantity: row[quantityCol]
+                });
+            });
+
+            const sizeOrder = ['M', 'L', 'XL', '2XL'];
+            const sizes = Array.from(sizeSet).sort((a, b) => {
+                const indexA = sizeOrder.indexOf(a);
+                const indexB = sizeOrder.indexOf(b);
+                if (indexA === -1 && indexB === -1) return a.localeCompare(b);
+                if (indexA === -1) return 1;
+                if (indexB === -1) return -1;
+                return indexA - indexB;
+            });
+
+            const colorOrder = ['多色', '黒'];
+            const colors = Array.from(colorSet).sort((a, b) => {
+                const indexA = colorOrder.indexOf(a);
+                const indexB = colorOrder.indexOf(b);
+                if (indexA === -1 && indexB === -1) return a.localeCompare(b);
+                if (indexA === -1) return 1;
+                if (indexB === -1) return -1;
+                return indexA - indexB;
+            });
+
+            // サマリーデータを準備
+            shortsSummaryData = [];
+            colors.forEach(color => {
+                sizes.forEach(size => {
+                    const key = `${color}|${size}`;
+                    if (dataMap[key]) {
+                        const item = dataMap[key];
+                        shortsSummaryData.push({
+                            date: dateRange,
+                            color: color,
+                            size: size,
+                            totalItems: item.totalItems,
+                            packs: Math.floor(item.totalItems / 5)
+                        });
+                    } else {
+                        shortsSummaryData.push({
+                            date: dateRange,
+                            color: color,
+                            size: size,
+                            totalItems: 0,
+                            packs: 0
+                        });
+                    }
+                });
+            });
+
+            const sortedDetailData = sortShortsDetailData(detailData, colorOrder, sizeOrder);
+            renderShortsSummary(shortsSummaryData);
+            renderShortsDetail(sortedDetailData);
+
+            let grandTotal = 0;
+            Object.values(dataMap).forEach(v => grandTotal += v.totalItems);
+            document.getElementById('shortsTotal').textContent = `合計: ${grandTotal.toLocaleString()}枚`;
+
+            return grandTotal;
+        }
+
+        function extractQuantity(str) {
+            if (!str) return 1;
+            // 全角数字を半角に変換
+            let converted = str.replace(/[０-９]/g, (s) => {
+                return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+            });
+            // 「５枚」「１０枚」「１５枚」のパターンにマッチ
+            const match = converted.match(/(\d+)\s*枚/);
+            if (match) return parseInt(match[1], 10);
+            return 1;
+        }
+
+        function normalizeSize(str) {
+            if (!str) return '';
+            // 全角数字を半角に変換
+            let converted = str.replace(/[０-９]/g, (s) => {
+                return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+            });
+            // 全角括弧を半角に変換
+            converted = converted.replace(/（/g, '(').replace(/）/g, ')');
+            // サイズ部分を抽出（M, L, XL, 2XL など）- 括弧の前まで
+            const match = converted.match(/^([A-Za-z0-9]+)/);
+            if (match) {
+                return match[1];
+            }
+            return str;
+        }
+
+        function sortShortsDetailData(data, colorOrder, sizeOrder) {
+            return data.sort((a, b) => {
+                const colorIndexA = colorOrder.indexOf(a.color);
+                const colorIndexB = colorOrder.indexOf(b.color);
+                const effectiveColorA = colorIndexA === -1 ? 999 : colorIndexA;
+                const effectiveColorB = colorIndexB === -1 ? 999 : colorIndexB;
+                if (effectiveColorA !== effectiveColorB) return effectiveColorA - effectiveColorB;
+
+                const sizeIndexA = sizeOrder.indexOf(a.size);
+                const sizeIndexB = sizeOrder.indexOf(b.size);
+                const effectiveSizeA = sizeIndexA === -1 ? 999 : sizeIndexA;
+                const effectiveSizeB = sizeIndexB === -1 ? 999 : sizeIndexB;
+                if (effectiveSizeA !== effectiveSizeB) return effectiveSizeA - effectiveSizeB;
+
+                return a.setQuantity - b.setQuantity;
+            });
+        }
+
+        function renderShortsSummary(data) {
+            const table = document.getElementById('shortsSummaryTable');
+            let html = '<thead><tr><th>日付</th><th>カラー</th><th>サイズ</th><th>実枚数</th><th>パック数</th></tr></thead>';
+            html += '<tbody>';
+
+            data.forEach(row => {
+                const valueClass = row.totalItems > 0 ? 'highlight' : 'zero';
+                html += `<tr>
+                    <td>${row.date}</td>
+                    <td>${row.color}</td>
+                    <td>${row.size}</td>
+                    <td><span class="cell-value ${valueClass}">${row.totalItems}</span>枚</td>
+                    <td><strong>${row.packs}</strong>パック</td>
+                </tr>`;
+            });
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        function renderShortsDetail(data) {
+            const table = document.getElementById('shortsDetailTable');
+            let html = '<thead><tr><th>カラー</th><th>サイズ</th><th>セット内容</th><th>売上個数</th><th>計算式</th><th>実枚数</th></tr></thead>';
+            html += '<tbody>';
+
+            data.forEach(row => {
+                html += `<tr>
+                    <td>${row.color}</td>
+                    <td>${row.size}</td>
+                    <td>${row.rawQuantity}</td>
+                    <td>${row.salesCount}</td>
+                    <td>${row.setQuantity} × ${row.salesCount}</td>
+                    <td><strong>${row.totalItems}</strong>枚</td>
+                </tr>`;
+            });
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        // ==================== CSV出力（2つの別ファイル） ====================
+        document.getElementById('exportToiletCsvBtn').addEventListener('click', exportToiletCSV);
+        document.getElementById('exportShortsCsvBtn').addEventListener('click', exportShortsCSV);
+
+        function exportToiletCSV() {
+            if (toiletSummaryData.length === 0) {
+                alert('シリコントイレのデータがありません。先に集計を実行してください。');
+                return;
+            }
+
+            const bom = '\uFEFF';
+            let csvContent = bom;
+            csvContent += '日付,カラー,サイズ,売上個数\n';
+
+            toiletSummaryData.forEach(row => {
+                csvContent += `${row.date},${row.color},${row.size},${row.salesCount}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            const dateRange = extractDateFromFileName(currentFileName);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `シリコントイレ集計_${dateRange}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function exportShortsCSV() {
+            if (shortsSummaryData.length === 0) {
+                alert('使い捨てショーツのデータがありません。先に集計を実行してください。');
+                return;
+            }
+
+            const bom = '\uFEFF';
+            let csvContent = bom;
+            csvContent += '日付,カラー,サイズ,実枚数,パック数\n';
+
+            shortsSummaryData.forEach(row => {
+                csvContent += `${row.date},${row.color},${row.size},${row.totalItems},${row.packs}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            const dateRange = extractDateFromFileName(currentFileName);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `使い捨てショーツ集計_${dateRange}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+
+</html>
